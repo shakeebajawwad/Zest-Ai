@@ -1,6 +1,17 @@
 import { GoogleGenAI, Type } from "@google/genai";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+let aiInstance: GoogleGenAI | null = null;
+
+function getAI() {
+  if (!aiInstance) {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      throw new Error("GEMINI_API_KEY environment variable is required");
+    }
+    aiInstance = new GoogleGenAI({ apiKey });
+  }
+  return aiInstance;
+}
 
 export interface Recipe {
   id: string;
@@ -45,6 +56,7 @@ export const recipeSchema = {
 };
 
 export async function generateRecipe(ingredients: string[], category?: string): Promise<Recipe> {
+  const ai = getAI();
   const prompt = `Generate a creative and delicious recipe using these primary ingredients: ${ingredients.join(", ")}. ${category ? `The category should be ${category}.` : ""}
   Include a short catchy description. Make sure the instructions are easy to follow.`;
 
@@ -63,6 +75,7 @@ export async function generateRecipe(ingredients: string[], category?: string): 
 }
 
 export async function generateRecipeImage(title: string, description: string): Promise<string> {
+  const ai = getAI();
   const prompt = `A professional, high-quality food photograph of ${title}. ${description}. Aesthetic lighting, top-down view, warm color palette, minimalist plating, photorealistic.`;
   
   const response = await ai.models.generateContent({
